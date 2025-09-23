@@ -1,5 +1,9 @@
 # ReqRes API Playwright Tests
 
+[![CI](https://github.com/valencia0523/reqres-api-playwright-tests/actions/workflows/ci.yml/badge.svg)](https://github.com/valencia0523/reqres-api-playwright-tests/actions/workflows/ci.yml)
+
+End-to-end API test suite with Playwright + Ajv, fully CI-integrated.
+
 API-only test automation project using Playwright + TypeScript.
 This repository demonstrates real-world QA engineering practices focused on API validation, JSON Schema checks, error handling, and GitHub Actions CI integration.
 
@@ -54,7 +58,13 @@ npm install
 
 ### 2. Configure environment
 
-Create a `.env` file in the project root:
+Copy `.env.example` to `.env` and set your real values:
+
+```bash
+cp .env.example .env
+```
+
+Example:
 
 ```env
 REQRES_API_KEY=your_api_key_here
@@ -70,6 +80,20 @@ npx playwright test
 
 ```bash
 npm run report
+```
+
+<br>
+
+## Code Quality
+
+Keep code clean and consistent:
+
+```bash
+# Check lint issues
+npm run lint
+
+# Auto-format code
+npm run format
 ```
 
 <br>
@@ -108,7 +132,6 @@ The project includes a ready-to-use GitHub Actions workflow:
 ## What this project demonstrates
 
 - Practical **API test automation** skills:
-
   - Success & error case coverage
   - JSON schema validation with Ajv
   - Data-driven payload validation

@@ -13,10 +13,11 @@ test.describe('User create/update API', () => {
     const res = await request.post('/api/users', { data: payload });
 
     // debugging
+    /*
     if (res.status() !== 201) {
       console.error('POST /users', res.url(), res.status(), await res.text());
     }
-
+    */
     expect(res.status()).toBe(201);
 
     const body = await res.json();
@@ -31,7 +32,6 @@ test.describe('User create/update API', () => {
 
   test('PUT /users/2 → update user (200) with schema validation', async ({
     request,
-    baseURL,
   }) => {
     const payload = { name: 'neo', job: 'the one' };
     const res = await request.put('/api/users/2', { data: payload });

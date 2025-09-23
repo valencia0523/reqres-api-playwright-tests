@@ -3,29 +3,24 @@ name: CI
 on:
   push:
   pull_request:
-  schedule:
-    - cron: '0 2 * * *'
 
 jobs:
   test:
     runs-on: ubuntu-latest
     env:
+      CI: true
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          node-version: '20'
-          cache: 'npm'
+          node-version: 20
+          cache: npm
+      - run: npm ci
 
-      - name: Install
-        run: npm ci
+      - run: npm run lint
 
-      - name: Run tests
-        run: npm run test:ci
+      - run: npm run test:ci
 
       - name: Upload HTML report
         if: always()
@@ -34,7 +29,7 @@ jobs:
           name: playwright-html-report
           path: reports/playwright-report
 
-      - name: Upload raw artifacts (test results)
+      - name: Upload raw artifacts
         if: always()
         uses: actions/upload-artifact@v4
         with:

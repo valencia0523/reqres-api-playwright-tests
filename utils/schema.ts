@@ -101,7 +101,7 @@ export const createUserSchema = {
     name: { type: 'string' },
     job: { type: 'string' },
     id: { type: 'string' },
-    createdAt: { type: 'string' }, // ISO datetime string
+    createdAt: { type: 'string' },
   },
   additionalProperties: true,
 };
