@@ -13,11 +13,11 @@ test.describe('User create/update API', () => {
     const res = await request.post('/api/users', { data: payload });
 
     // debugging
-    /*
+
     if (res.status() !== 201) {
       console.error('POST /users', res.url(), res.status(), await res.text());
     }
-    */
+
     expect(res.status()).toBe(201);
 
     const body = await res.json();

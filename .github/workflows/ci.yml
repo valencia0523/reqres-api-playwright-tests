@@ -10,6 +10,7 @@ jobs:
     env:
       CI: true
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
+      REQRES_API_KEY: ${{ secrets.REQRES_API_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -35,3 +36,4 @@ jobs:
         with:
           name: playwright-test-results
           path: reports/test-results
+          if-no-files-found: ignore
