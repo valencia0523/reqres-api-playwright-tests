@@ -16,6 +16,8 @@ export default defineConfig({
   reporter: [
     ['list'],
     ['html', { outputFolder: 'reports/playwright-report', open: 'never' }],
+    ['junit', { outputFile: 'reports/results.xml' }],
+    ['github'],
   ],
 
   use: {

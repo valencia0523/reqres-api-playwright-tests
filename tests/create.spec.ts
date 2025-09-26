@@ -1,49 +1,56 @@
 import { test, expect } from '@playwright/test';
 import {
-  createUserSchema,
-  updateUserSchema,
+  CreateUserSchema,
+  UpdateUserSchema,
   validateSchema,
 } from '../utils/schema';
 
+import { expectJsonResponse, ISO_DATETIME } from '../utils/http';
+
 test.describe('User create/update API', () => {
-  test('POST /users → create user (201) with schema validation', async ({
+  test('POST /users -> create user (201) with schema + fields validation', async ({
     request,
-  }) => {
+  }, testInfo) => {
     const payload = { name: 'morpheus', job: 'leader' };
-    const res = await request.post('/api/users', { data: payload });
 
-    // debugging
+    const res = await test.step('Call POST /api/users', async () =>
+      request.post('/api/users', { data: payload }));
 
-    if (res.status() !== 201) {
-      console.error('POST /users', res.url(), res.status(), await res.text());
-    }
+    const body = await test.step('Basic checks + JSON parse', async () =>
+      expectJsonResponse(res, 201, testInfo, 'create-user'));
 
-    expect(res.status()).toBe(201);
+    await test.step('Schema validation', async () => {
+      validateSchema(CreateUserSchema, body);
+    });
 
-    const body = await res.json();
-    const result = validateSchema(createUserSchema, body);
-    expect(result.valid, result.valid ? '' : result.message).toBeTruthy();
-
-    expect(body.name).toBe(payload.name);
-    expect(body.job).toBe(payload.job);
-    expect(typeof body.id).toBe('string');
-    expect(typeof body.createdAt).toBe('string');
+    await test.step('Field assertions', async () => {
+      expect(body).toMatchObject({ name: payload.name, job: payload.job });
+      expect(typeof body.id).toBe('string');
+      expect(typeof body.createdAt).toBe('string');
+      expect(ISO_DATETIME.test(body.createdAt)).toBeTruthy();
+    });
   });
 
-  test('PUT /users/2 → update user (200) with schema validation', async ({
+  test('PUT /users/2 -> update user (200) with schema + fields validation', async ({
     request,
-  }) => {
+  }, testInfo) => {
     const payload = { name: 'neo', job: 'the one' };
-    const res = await request.put('/api/users/2', { data: payload });
-    expect(res.ok()).toBeTruthy();
-    expect(res.status()).toBe(200);
 
-    const body = await res.json();
-    const result = validateSchema(updateUserSchema, body);
-    expect(result.valid, result.valid ? '' : result.message).toBeTruthy();
+    const res = await test.step('Call PUT /api/users/2', async () =>
+      request.put('/api/users/2', { data: payload }));
 
-    expect(body.name).toBe(payload.name);
-    expect(body.job).toBe(payload.job);
-    expect(typeof body.updatedAt).toBe('string');
-  });
-});
+    const body = await test.step('Basic checks + JSON parse', async () =>
+      expectJsonResponse(res, 200, testInfo, 'update-user'));
+
+    await test.step('Schema validation', async () => {
+      validateSchema(UpdateUserSchema, body);
+    });
+
+    await test.step('Field assertions', async () => {
+      expect(body).toMatchObject({ name: payload.name, job: payload.job });
+
+      expect(typeof body.updatedAt).toBe('string');
+      expect(ISO_DATETIME.test(body.updatedAt)).toBeTruthy();
+    });
+  }); //test
+}); //test.describe

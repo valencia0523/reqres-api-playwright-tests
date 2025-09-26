@@ -1,118 +1,138 @@
-import Ajv, { ErrorObject } from 'ajv';
+import Ajv, { type ErrorObject, type ValidateFunction } from 'ajv';
 import addFormats from 'ajv-formats';
 
-const ajv = new Ajv({ allErrors: true, strict: true });
+const ajv = new Ajv({
+  allErrors: true,
+  strict: !!process.env.CI,
+});
 addFormats(ajv);
 
-export type ValidationResult =
-  | { valid: true }
-  | { valid: false; errors: ErrorObject[] | null | undefined; message: string };
+const cache = new WeakMap<object, ValidateFunction>();
 
-export const validateSchema = (
-  schema: object,
-  data: unknown
-): ValidationResult => {
-  const validate = ajv.compile(schema);
-  const valid = validate(data);
-  if (valid) return { valid: true };
-  return {
-    valid: false,
-    errors: validate.errors,
-    message: ajv.errorsText(validate.errors, { separator: '\n' }),
-  };
-};
+function validator(schema: object): ValidateFunction {
+  let v = cache.get(schema);
+  if (!v) {
+    v = ajv.compile(schema);
+    cache.set(schema, v);
+  }
+  return v;
+}
 
-export const listUsersSchema = {
+function formatErrors(errors: ErrorObject[] | null | undefined): string {
+  if (!errors?.length) return '';
+  return errors
+    .map(
+      (e) =>
+        `${e.instancePath || '(root)'} ${e.message ?? ''} ${e.params ? JSON.stringify(e.params) : ''}`
+    )
+    .join('\n');
+}
+
+export function validateSchema(schema: object, data: unknown): void {
+  const v = validator(schema);
+  if (!v(data)) {
+    throw new Error(`Schema validation failed:\n${formatErrors(v.errors)}`);
+  }
+}
+
+export const UserSchema = {
   type: 'object',
-  required: ['page', 'per_page', 'total', 'total_pages', 'data'],
   properties: {
-    page: { type: 'integer' },
-    per_page: { type: 'integer' },
-    total: { type: 'integer' },
-    total_pages: { type: 'integer' },
-    data: {
-      type: 'array',
-      items: {
-        type: 'object',
-        required: ['id', 'email', 'first_name', 'last_name', 'avatar'],
-        properties: {
-          id: { type: 'integer' },
-          email: { type: 'string', format: 'email' },
-          first_name: { type: 'string' },
-          last_name: { type: 'string' },
-          avatar: { type: 'string' },
-        },
-        additionalProperties: true,
-      },
-    },
-    support: { type: 'object', additionalProperties: true },
+    id: { type: 'integer', minimum: 1 },
+    email: { type: 'string', format: 'email' },
+    first_name: { type: 'string', minLength: 1 },
+    last_name: { type: 'string', minLength: 1 },
+    avatar: { type: 'string', format: 'uri' },
   },
-  additionalProperties: true,
-};
-
-export const singleUserSchema = {
-  type: 'object',
-  required: ['data'],
-  properties: {
-    data: {
-      type: 'object',
-      required: ['id', 'email', 'first_name', 'last_name', 'avatar'],
-      properties: {
-        id: { type: 'integer' },
-        email: { type: 'string', format: 'email' },
-        first_name: { type: 'string' },
-        last_name: { type: 'string' },
-        avatar: { type: 'string' },
-      },
-      additionalProperties: true,
-    },
-    support: { type: 'object', additionalProperties: true },
-  },
-  additionalProperties: true,
-};
-
-export const emptyObjectSchema = {
-  type: 'object',
+  required: ['id', 'email', 'first_name', 'last_name', 'avatar'],
   additionalProperties: false,
 };
 
-export const loginSuccessSchema = {
+export const ListUsersSchema = {
   type: 'object',
-  required: ['token'],
+  properties: {
+    page: { type: 'integer', minimum: 1 },
+    per_page: { type: 'integer', minimum: 1 },
+    total: { type: 'integer', minimum: 0 },
+    total_pages: { type: 'integer', minimum: 0 },
+    data: {
+      type: 'array',
+      items: UserSchema,
+    },
+    support: {
+      type: 'object',
+      properties: {
+        url: { type: 'string', format: 'uri' },
+        text: { type: 'string', minLength: 1 },
+      },
+      required: ['url', 'text'],
+      additionalProperties: false,
+    },
+  },
+  required: ['page', 'per_page', 'total', 'total_pages', 'data', 'support'],
+  additionalProperties: false,
+} as const;
+
+export const SingleUserSchema = {
+  type: 'object',
+  properties: {
+    data: UserSchema,
+    support: {
+      type: 'object',
+      properties: {
+        url: { type: 'string', format: 'uri' },
+        test: { type: 'string', minLength: 1 },
+      },
+    },
+  },
+  required: ['data', 'support'],
+  additionalProperties: false,
+} as const;
+
+export const EmptyObjectSchema = {
+  type: 'object',
+  properties: {},
+  required: [],
+  additionalProperties: false,
+} as const;
+
+export const LoginSuccessSchema = {
+  type: 'object',
   properties: {
     token: { type: 'string' },
   },
+  required: ['token'],
   additionalProperties: false,
-};
+} as const;
 
-export const loginErrorSchema = {
+export const LoginErrorSchema = {
   type: 'object',
+  properties: {
+    error: { type: 'string', minLength: 1 },
+  },
   required: ['error'],
-  properties: {
-    error: { type: 'string' },
-  },
   additionalProperties: false,
-};
+} as const;
 
-export const createUserSchema = {
+export const CreateUserSchema = {
   type: 'object',
+  properties: {
+    name: { type: 'string', minLength: 1 },
+    job: { type: 'string', minLength: 1 },
+    id: { type: 'string', minLength: 1 },
+    createdAt: { type: 'string', format: 'date-time' },
+  },
   required: ['name', 'job', 'id', 'createdAt'],
-  properties: {
-    name: { type: 'string' },
-    job: { type: 'string' },
-    id: { type: 'string' },
-    createdAt: { type: 'string' },
-  },
-  additionalProperties: true,
-};
+  additionalProperties: false,
+} as const;
 
-export const updateUserSchema = {
+export const UpdateUserSchema = {
   type: 'object',
-  required: ['name', 'job', 'updatedAt'],
   properties: {
-    name: { type: 'string' },
-    job: { type: 'string' },
-    updatedAt: { type: 'string' },
+    name: { type: 'string', minLength: 1 },
+    job: { type: 'string', minLength: 1 },
+    updatedAt: { type: 'string', format: 'date-time' },
   },
-  additionalProperties: true,
-};
+  required: ['name', 'job', 'updatedAt'],
+  additionalProperties: false,
+} as const;

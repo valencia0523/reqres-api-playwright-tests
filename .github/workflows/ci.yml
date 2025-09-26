@@ -37,3 +37,17 @@ jobs:
           name: playwright-test-results
           path: reports/test-results
           if-no-files-found: ignore
+
+      - name: Upload JUnit results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: junit-results
+          path: reports/results.xml
+          if-no-files-found: ignore
+
+      - name: Publish Test Summary
+        if: always()
+        uses: test-summary/action@v2
+        with:
+          paths: reports/results.xml
